@@ -2,6 +2,7 @@ import { useState } from "react";
 import LoginPage from "./auth/LoginPage.jsx";
 import Header from "./Header.jsx";
 import FacultyPage from "./faculty/FacultyPage.jsx";
+import EditFacultyForm from "./faculty/EditFacultyForm.jsx";
 
 export default function App() {
   const [role, setRole] = useState(null);
@@ -81,7 +82,10 @@ export default function App() {
                 {selectedFaculty.lastName} ({selectedFaculty.employeeId})
               </p>
 
-              <p>The edit form will be added in Stage 5.</p>
+              <EditFacultyForm
+              key={selectedFaculty.id}
+              faculty={selectedFaculty}
+              onCancel={() => navigate("faculty")}/>
             </main>
           )}
 
