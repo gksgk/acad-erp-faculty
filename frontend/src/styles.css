@@ -153,9 +153,154 @@ select {
   }
 }
 
+/* academic  building*/ 
+
 .academic-building {
   width: 220px;
   max-width: 100%;
   height: auto;
   margin-bottom: 24px;
+}
+
+/* Header and navigation css */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 72px;
+  padding: 0 40px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.app-brand {
+  color: var(--primary);
+  font-family: Georgia, serif;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.app-header nav {
+  display: flex;
+  align-self: stretch;
+}
+
+.nav-link {
+  padding: 16px 8px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nav-link.active {
+  border-bottom-color: var(--primary);
+}
+
+.header-account {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 14px;
+}
+
+.signout-button {
+  padding: 8px 0 8px 20px;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.nav-link:focus-visible,
+.signout-button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px 20px 0;
+  }
+
+  .app-brand {
+    font-size: 20px;
+  }
+
+  .header-account {
+    gap: 12px;
+  }
+
+  .signout-button {
+    padding-left: 12px;
+  }
+
+  .app-header nav {
+    order: 3;
+    width: 100%;
+  }
+}
+
+/* preview navigation */
+
+.preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 20px;
+  background: var(--accent);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.preview-toolbar span {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.preview-toolbar button {
+  padding: 8px 12px;
+  border: 1px solid var(--primary);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.preview-toolbar button:hover {
+  background: var(--primary);
+  color: white;
+}
+
+.preview-toolbar button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.page-content {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 40px 24px;
+}
+
+.page-content h1 {
+  margin: 0 0 12px;
+  color: var(--primary);
+  font-family: Georgia, serif;
+  font-size: 32px;
+}
+
+.page-content p {
+  line-height: 1.6;
+  color: #596779;
 }
