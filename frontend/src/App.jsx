@@ -5,6 +5,7 @@ import FacultyPage from "./faculty/FacultyPage.jsx";
 import EditFacultyForm from "./faculty/EditFacultyForm.jsx";
 import { SAMPLE_FACULTY } from "./faculty/sampleFaculty.js";
 import { SAMPLE_DEPARTMENTS } from "./faculty/sampleOptions.js";
+import FacultyProfile from "./faculty/FacultyProfile.jsx";
 
 export default function App() {
   const [role, setRole] = useState(null);
@@ -104,6 +105,8 @@ export default function App() {
   return updatedFaculty;
 }
 
+const previewFaculty = facultyList.find((member) => member.id === 1);
+
   return (
     <>
       {import.meta.env.DEV && (
@@ -166,10 +169,7 @@ export default function App() {
           )}
 
           {role === "FACULTY" && page === "profile" && (
-            <main className="page-content">
-              <h1>My profile</h1>
-              <p>This screen will be added in Stage 7.</p>
-            </main>
+             <FacultyProfile faculty={previewFaculty} />
           )}
         </>
       )}
