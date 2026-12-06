@@ -1,14 +1,24 @@
-import { useState } from "react";
 import {
   SAMPLE_DEPARTMENTS,
   SAMPLE_COURSES,
 } from "./sampleOptions.js";
 
 import PhotoUpload from "./PhotoUpload.jsx";
+import { validateFaculty } from "./validateFaculty.js";
+import { useEffect, useState } from "react";
 
-export default function EditFacultyForm({ faculty, onCancel }) {
-
-  const [photoFile, setPhotoFile] = useState(null);
+export default function EditFacultyForm({
+  faculty,
+  facultyList,
+  onSave,
+  onCancel,
+  onDirtyChange,
+}) {
+  const [photoFile, setPhotoFile] = useState(faculty.photoFile ?? null);
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
 
   const [values, setValues] = useState({
@@ -22,6 +32,7 @@ export default function EditFacultyForm({ faculty, onCancel }) {
   });
 
   function handleChange(event) {
+    clearSaveFeedback();
     const { name, value } = event.target;
 
     setValues((previous) => ({
@@ -31,6 +42,7 @@ export default function EditFacultyForm({ faculty, onCancel }) {
   }
 
   function addCourse(event) {
+    clearSaveFeedback();
     const courseId = Number(event.target.value);
 
     if (!courseId) return;
@@ -44,29 +56,118 @@ export default function EditFacultyForm({ faculty, onCancel }) {
   }
 
   function removeCourse(courseId) {
+    clearSaveFeedback();
     setValues((previous) => ({
       ...previous,
       courseIds: previous.courseIds.filter((id) => id !== courseId),
     }));
   }
 
+  function clearSaveFeedback() {
+    setSuccessMessage("");
+    setSaveError("");
+  }
+
   const availableCourses = SAMPLE_COURSES.filter(
     (course) => !values.courseIds.includes(course.id)
   );
 
+  const hasUnsavedChanges =
+  values.employeeId !== faculty.employeeId ||
+  values.firstName !== faculty.firstName ||
+  values.lastName !== faculty.lastName ||
+  values.email !== faculty.email ||
+  values.title !== faculty.title ||
+  values.departmentId !== faculty.departmentId ||
+  values.courseIds.length !== faculty.courseIds.length ||
+  values.courseIds.some((id) => !faculty.courseIds.includes(id)) ||
+  photoFile !== (faculty.photoFile ?? null);
+
+    useEffect(() => {
+    onDirtyChange?.(hasUnsavedChanges);
+    }, [hasUnsavedChanges, onDirtyChange]);
+
+  async function handleSubmit(event) {
+  event.preventDefault();
+
+  if (saving) return;
+
+  setSaveError("");
+  setSuccessMessage("");
+
+  const validationErrors = validateFaculty(
+    values,
+    facultyList,
+    faculty.id
+  );
+
+  setErrors(validationErrors);
+
+  if (Object.keys(validationErrors).length > 0) return;
+
+  setSaving(true);
+
+  try {
+    const savedFaculty = await onSave(values, photoFile);
+
+    setValues({
+    employeeId: savedFaculty.employeeId,
+    firstName: savedFaculty.firstName,
+    lastName: savedFaculty.lastName,
+    email: savedFaculty.email,
+    title: savedFaculty.title,
+    departmentId: savedFaculty.departmentId,
+    courseIds: [...savedFaculty.courseIds],
+    });
+
+    setPhotoFile(savedFaculty.photoFile ?? null);
+
+    setSuccessMessage(
+      "Faculty details updated in this preview. Refreshing the page will reset the changes."
+    );
+  } catch (error) {
+    setSaveError(
+      error instanceof Error
+        ? error.message
+        : "Could not save the changes. Please try again."
+    );
+  } finally {
+    setSaving(false);
+  }
+}
+
   return (
     <form
-      className="faculty-edit-form"
-      onSubmit={(event) => event.preventDefault()}
+    className="faculty-edit-form"
+    onSubmit={handleSubmit}
+    noValidate
     >
 
-        <PhotoUpload
+    {Object.keys(errors).length > 0 && (
+    <div className="validation-summary" role="alert">
+        <p>Please correct the following:</p>
+
+        <ul>
+        {Object.entries(errors).map(([field, message]) => (
+            <li key={field}>{message}</li>
+        ))}
+        </ul>
+    </div>
+    )}
+
+      <PhotoUpload
         firstName={values.firstName}
         lastName={values.lastName}
         photographPath={faculty.photographPath}
-        onPhotoChange={setPhotoFile}/>    
+        initialFile={faculty.photoFile ?? null}
+        onPhotoChange={(file) => {
+            setPhotoFile(file);
+            setSuccessMessage("");
+            setSaveError("");
+        }}
+        />
 
-        {photoFile && (
+        {photoFile && photoFile !== faculty.photoFile && (
         <p className="photo-selection-note" role="status">
             Selected: {photoFile.name}. This photograph has not been saved yet.
         </p>
@@ -198,13 +299,25 @@ export default function EditFacultyForm({ faculty, onCancel }) {
         )}
       </div>
 
+      {saveError && (
+        <p className="error-message" role="alert">
+            {saveError}
+        </p>
+        )}
+
+        {successMessage && (
+        <p className="success-message" role="status">
+            {successMessage}
+        </p>
+        )}
+
       <div className="form-actions">
-        <button type="button" onClick={onCancel}>
-          Cancel
+        <button type="button" onClick={onCancel} disabled={saving}>
+            Cancel
         </button>
 
-        <button type="submit" disabled>
-          Save changes
+        <button type="submit" disabled={saving}>
+            {saving ? "Saving…" : "Save changes"}
         </button>
       </div>
     </form>

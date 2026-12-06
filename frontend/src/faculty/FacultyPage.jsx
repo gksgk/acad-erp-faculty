@@ -1,13 +1,12 @@
 import { useState } from "react";
 import FacultyList from "./FacultyList.jsx";
-import { SAMPLE_FACULTY } from "./sampleFaculty.js";
 
-export default function FacultyPage({ onEdit }) {
+export default function FacultyPage({ faculty, onEdit }) {
   const [query, setQuery] = useState("");
 
   const searchText = query.trim().toLowerCase();
 
-  const filteredFaculty = SAMPLE_FACULTY.filter((member) => {
+  const filteredFaculty = faculty.filter((member) => {
     const fullName =
       `${member.firstName} ${member.lastName}`.toLowerCase();
 

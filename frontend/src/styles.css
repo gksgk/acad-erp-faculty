@@ -675,3 +675,38 @@ select {
     flex-direction: column;
   }
 }
+
+.validation-summary {
+  margin-bottom: 24px;
+  padding: 16px 20px;
+  border: 1px solid #e8b4b4;
+  border-radius: 6px;
+  background: #fff4f4;
+}
+
+.page-content .validation-summary p,
+.validation-summary li {
+  color: #9b2525;
+}
+
+.validation-summary p {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.validation-summary ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.validation-summary li + li {
+  margin-top: 6px;
+}
+
+.page-content .success-message {
+  padding: 16px;
+  border: 1px solid #b8d7c0;
+  border-radius: 6px;
+  background: #edf7ef;
+  color: #245c35;
+}

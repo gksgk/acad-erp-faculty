@@ -4,9 +4,10 @@ export default function PhotoUpload({
   firstName,
   lastName,
   photographPath,
+  initialFile = null,
   onPhotoChange,
 }) {
-  const [file, setFile] = useState(null);
+  const [file, setFile] = useState(initialFile);
   const [previewUrl, setPreviewUrl] = useState("");
   const [error, setError] = useState("");
 
