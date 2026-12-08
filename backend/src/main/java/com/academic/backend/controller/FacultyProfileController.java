@@ -8,6 +8,10 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import com.academic.backend.dto.PhotoResponse;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 
 @RestController
 @RequestMapping("/api/faculty")
@@ -21,5 +25,20 @@ public class FacultyProfileController {
             @AuthenticationPrincipal OidcUser user
     ) {
         return facultyProfileService.getProfile(user.getSubject());
+    }
+
+    @GetMapping("/me/photo")
+    public ResponseEntity<Resource> getPhoto(
+            @AuthenticationPrincipal OidcUser user
+    ) {
+        PhotoResponse photo = facultyProfileService.getPhoto(
+                user.getSubject()
+        );
+
+        return ResponseEntity.ok()
+                .contentType(photo.contentType())
+                .cacheControl(CacheControl.noStore())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(photo.resource());
     }
 }

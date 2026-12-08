@@ -35,3 +35,6 @@ build/
 .run/
 .env
 .env.*
+
+# Uploaded faculty photographs
+uploads/
