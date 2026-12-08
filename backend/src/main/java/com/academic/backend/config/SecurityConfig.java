@@ -24,7 +24,7 @@ public class SecurityConfig {
                                 "/error"
                         ).permitAll()
 
-                        .requestMatchers("/api/auth/me")
+                        .requestMatchers("/api/auth/me", "/api/auth/csrf")
                         .hasAnyRole("ADMIN", "FACULTY")
 
                         .requestMatchers("/api/admin/**")
