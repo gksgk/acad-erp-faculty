@@ -1,6 +1,7 @@
 # Academic ERP — Faculty Management
 
 ESD project implementing Use Case 3.2: Faculty Details Modify.
+Modify all details of the faculty including employee id, photograph(do not save as blob) and courses (Drop Down Selection), accordingly update all referenced tables.
 
 ## Technology stack
 
