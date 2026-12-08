@@ -3,16 +3,133 @@ import LoginPage from "./auth/LoginPage.jsx";
 import Header from "./Header.jsx";
 import FacultyPage from "./faculty/FacultyPage.jsx";
 import EditFacultyForm from "./faculty/EditFacultyForm.jsx";
-import { SAMPLE_FACULTY } from "./faculty/sampleFaculty.js";
-import { SAMPLE_DEPARTMENTS } from "./faculty/sampleOptions.js";
 import FacultyProfile from "./faculty/FacultyProfile.jsx";
+import { getCurrentUser, signOutUser } from "./api/authApi.js";
+import {
+  getFacultyList,
+  getMyProfile,
+  getMyCourses,
+  getDepartments,
+  getCourses,
+  updateFaculty,
+  uploadFacultyPhoto,
+} from "./api/facultyApi.js";
 
 export default function App() {
   const [role, setRole] = useState(null);
   const [page, setPage] = useState("login");
   const [selectedFaculty, setSelectedFaculty] = useState(null);
-  const [facultyList, setFacultyList] = useState(SAMPLE_FACULTY);
+  const [facultyList, setFacultyList] = useState([]);
+  const [myProfile, setMyProfile] = useState(null);
+  const [departments, setDepartments] = useState([]);
+  const [courses, setCourses] = useState([]);
+  const [dataLoading, setDataLoading] = useState(true);
+  const [dataError, setDataError] = useState("");
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadSession() {
+      try {
+        const user = await getCurrentUser();
+
+        if (!active) return;
+
+        if (user?.role !== "ADMIN" && user?.role !== "FACULTY") {
+          throw new Error(
+            "Your account has no recognised application role."
+          );
+        }
+
+        setRole(user.role);
+        setPage(user.role === "ADMIN" ? "faculty" : "profile");
+      } catch (error) {
+        if (!active) return;
+
+        setRole(null);
+        setPage("login");
+
+        if (error.status !== 401) {
+          setAuthError(error.message || "Could not load your session.");
+        }
+      } finally {
+        if (active) setAuthLoading(false);
+      }
+    }
+
+    loadSession();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    setFacultyList([]);
+    setMyProfile(null);
+    setDepartments([]);
+    setCourses([]);
+    setDataError("");
+    setDataLoading(true);
+
+    if (!role) {
+      return () => {
+        active = false;
+      };
+    }
+
+    async function loadData() {
+      try {
+        if (role === "ADMIN") {
+          const [faculty, departmentOptions, courseOptions] =
+            await Promise.all([
+              getFacultyList(),
+              getDepartments(),
+              getCourses(),
+            ]);
+
+          if (active) {
+            setFacultyList(faculty);
+            setDepartments(departmentOptions);
+            setCourses(courseOptions);
+          }
+        } else {
+          const [profile, assignedCourses] = await Promise.all([
+            getMyProfile(),
+            getMyCourses(),
+          ]);
+
+          if (active) {
+            setMyProfile(profile);
+            setCourses(assignedCourses);
+          }
+        }
+      } catch (error) {
+        if (!active) return;
+
+        if (error.status === 401) {
+          setRole(null);
+          setSelectedFaculty(null);
+          setPage("login");
+        } else {
+          setDataError(error.message || "Could not load faculty data.");
+        }
+      } finally {
+        if (active) setDataLoading(false);
+      }
+    }
+
+    loadData();
+
+    return () => {
+      active = false;
+    };
+  }, [role]);
 
   useEffect(() => {
     if (!hasUnsavedChanges) return;
@@ -29,30 +146,32 @@ export default function App() {
     };
   }, [hasUnsavedChanges]);
 
-  function openPreview(selectedRole) {
-    if (!canLeavePage()) return;
-
-    setHasUnsavedChanges(false);
-    setRole(selectedRole);
-    setSelectedFaculty(null);
-    setPage(selectedRole === "ADMIN" ? "faculty" : "profile");
-  }
-
-  function signOut() {
-    if (!canLeavePage()) return;
-
-    setHasUnsavedChanges(false);
-    setRole(null);
-    setSelectedFaculty(null);
-    setPage("login");
-  }
-
   function canLeavePage() {
     if (!hasUnsavedChanges) return true;
 
     return window.confirm(
       "You have unsaved changes. Discard them and leave this page?"
     );
+  }
+
+  async function signOut() {
+    if (!canLeavePage()) return;
+
+    try {
+      await signOutUser();
+    } catch (error) {
+      if (error.status !== 401) {
+        window.alert(
+          error.message || "Could not sign out. Please try again."
+        );
+        return;
+      }
+    }
+
+    setHasUnsavedChanges(false);
+    setRole(null);
+    setSelectedFaculty(null);
+    setPage("login");
   }
 
   function navigate(nextPage) {
@@ -69,76 +188,105 @@ export default function App() {
   }
 
   async function saveFaculty(updatedValues, photoFile) {
-  const department = SAMPLE_DEPARTMENTS.find(
-    (item) => item.id === updatedValues.departmentId
-  );
+    if (!selectedFaculty) {
+      throw new Error("Please select a faculty member before saving.");
+    }
 
-  if (!department) {
-    throw new Error("The selected department could not be found.");
+    const id = selectedFaculty.id;
+    let savedFaculty = await updateFaculty(id, updatedValues);
+
+    function updateLocalState(member) {
+      setFacultyList((previous) =>
+        previous.map((item) =>
+          item.id === member.id ? member : item
+        )
+      );
+
+      setSelectedFaculty(member);
+    }
+
+    const hasNewPhoto =
+      photoFile && photoFile !== selectedFaculty.photoFile;
+
+    if (hasNewPhoto) {
+      try {
+        savedFaculty = await uploadFacultyPhoto(id, photoFile);
+      } catch (error) {
+        updateLocalState({
+          ...savedFaculty,
+          photoFile: selectedFaculty.photoFile ?? null,
+        });
+
+        throw new Error(
+          `Faculty details were saved, but the photograph was not uploaded. ${
+            error.message || "Please try again."
+          }`
+        );
+      }
+    }
+
+    const updatedFaculty = {
+      ...savedFaculty,
+      photoFile: photoFile ?? selectedFaculty.photoFile ?? null,
+    };
+
+    updateLocalState(updatedFaculty);
+    return updatedFaculty;
   }
 
-  if (!selectedFaculty) {
-    throw new Error("Please select a faculty member before saving.");
+  if (authLoading) {
+    return (
+      <main className="page-content">
+        <p role="status">Loading your session…</p>
+      </main>
+    );
   }
 
-  const updatedFaculty = {
-    ...selectedFaculty,
-    employeeId: updatedValues.employeeId.trim(),
-    firstName: updatedValues.firstName.trim(),
-    lastName: updatedValues.lastName.trim(),
-    email: updatedValues.email.trim(),
-    title: updatedValues.title.trim(),
-    departmentId: department.id,
-    departmentName: department.name,
-    courseIds: [...updatedValues.courseIds],
-    photoFile: photoFile ?? selectedFaculty.photoFile ?? null,
-  };
+  if (authError) {
+    return (
+      <main className="page-content">
+        <p role="alert">{authError}</p>
+        <button type="button" onClick={() => window.location.reload()}>
+          Retry
+        </button>
+      </main>
+    );
+  }
 
-  setFacultyList((previous) =>
-    previous.map((member) =>
-      member.id === updatedFaculty.id ? updatedFaculty : member
-    )
-  );
-
-  setSelectedFaculty(updatedFaculty);
-
-  return updatedFaculty;
-}
-
-const previewFaculty = facultyList.find((member) => member.id === 1);
+  if (!role) {
+    return <LoginPage />;
+  }
 
   return (
     <>
-      {import.meta.env.DEV && (
-        <div className="preview-toolbar">
-          <span>Development preview — not authentication</span>
+      <Header
+        role={role}
+        onNavigate={navigate}
+        onSignOut={signOut}
+      />
 
-          <button type="button" onClick={() => openPreview("ADMIN")}>
-            Preview Admin
-          </button>
-
-          <button type="button" onClick={() => openPreview("FACULTY")}>
-            Preview Faculty
-          </button>
-
-          <button type="button" onClick={signOut}>
-            Show login
-          </button>
-        </div>
+      {dataLoading && (
+        <main className="page-content">
+          <p role="status">Loading faculty data…</p>
+        </main>
       )}
 
-      {!role ? (
-        <LoginPage />
-      ) : (
-        <>
-          <Header
-            role={role}
-            onNavigate={navigate}
-            onSignOut={signOut}
-          />
+      {dataError && (
+        <main className="page-content">
+          <p role="alert">{dataError}</p>
+          <button type="button" onClick={() => window.location.reload()}>
+            Retry
+          </button>
+        </main>
+      )}
 
+      {!dataLoading && !dataError && (
+        <>
           {role === "ADMIN" && page === "faculty" && (
-            <FacultyPage faculty={facultyList} onEdit={editFaculty} />
+            <FacultyPage
+              faculty={facultyList}
+              onEdit={editFaculty}
+            />
           )}
 
           {role === "ADMIN" && page === "edit" && selectedFaculty && (
@@ -159,17 +307,23 @@ const previewFaculty = facultyList.find((member) => member.id === 1);
               </p>
 
               <EditFacultyForm
-              key={selectedFaculty.id}
-              faculty={selectedFaculty}
-              facultyList={facultyList}
-              onSave={saveFaculty}
-              onDirtyChange={setHasUnsavedChanges}
-              onCancel={() => navigate("faculty")}/>
+                key={selectedFaculty.id}
+                faculty={selectedFaculty}
+                facultyList={facultyList}
+                departments={departments}
+                courses={courses}
+                onSave={saveFaculty}
+                onDirtyChange={setHasUnsavedChanges}
+                onCancel={() => navigate("faculty")}
+              />
             </main>
           )}
 
-          {role === "FACULTY" && page === "profile" && (
-             <FacultyProfile faculty={previewFaculty} />
+          {role === "FACULTY" && page === "profile" && myProfile && (
+            <FacultyProfile
+              faculty={myProfile}
+              courses={courses}
+            />
           )}
         </>
       )}

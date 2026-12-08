@@ -12,6 +12,8 @@ import com.academic.backend.dto.PhotoResponse;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
+import com.academic.backend.dto.CourseResponse;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/faculty")
@@ -40,5 +42,12 @@ public class FacultyProfileController {
                 .cacheControl(CacheControl.noStore())
                 .header("X-Content-Type-Options", "nosniff")
                 .body(photo.resource());
+    }
+
+    @GetMapping("/me/courses")
+    public List<CourseResponse> getCourses(
+            @AuthenticationPrincipal OidcUser user
+    ) {
+        return facultyProfileService.getCourses(user.getSubject());
     }
 }

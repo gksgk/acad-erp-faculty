@@ -1,21 +1,7 @@
-import { useEffect, useState } from "react";
-import { SAMPLE_COURSES } from "./sampleOptions.js";
+import { useState } from "react";
 
-export default function FacultyProfile({ faculty }) {
-  const [photoUrl, setPhotoUrl] = useState("");
-  const photoFile = faculty?.photoFile;
-
-  useEffect(() => {
-    if (!photoFile) {
-      setPhotoUrl("");
-      return;
-    }
-
-    const url = URL.createObjectURL(photoFile);
-    setPhotoUrl(url);
-
-    return () => URL.revokeObjectURL(url);
-  }, [photoFile]);
+export default function FacultyProfile({ faculty, courses = [] }) {
+  const [failedPhoto, setFailedPhoto] = useState(null);
 
   if (!faculty) {
     return (
@@ -30,12 +16,11 @@ export default function FacultyProfile({ faculty }) {
   const initials =
     `${faculty.firstName.charAt(0)}${faculty.lastName.charAt(0)}`;
 
-  const photoSource =
-    (photoFile ? photoUrl : "") || faculty.photographPath;
-
-  const courses = SAMPLE_COURSES.filter((course) =>
-    faculty.courseIds.includes(course.id)
-  );
+  const photoSource = faculty.photographPath
+    ? `/api/faculty/me/photo?v=${encodeURIComponent(
+        faculty.photographPath
+      )}`
+    : null;
 
   return (
     <main className="page-content">
@@ -46,11 +31,12 @@ export default function FacultyProfile({ faculty }) {
 
       <section className="profile-card" aria-labelledby="profile-name">
         <div className="profile-identity">
-          {photoSource ? (
+          {photoSource && failedPhoto !== photoSource ? (
             <img
               className="photo-preview"
               src={photoSource}
               alt={fullName}
+              onError={() => setFailedPhoto(photoSource)}
             />
           ) : (
             <span className="photo-placeholder" aria-hidden="true">
@@ -105,7 +91,7 @@ export default function FacultyProfile({ faculty }) {
             {courses.map((course) => (
               <li key={course.id}>
                 <span className="profile-course-code">
-                  {course.code}
+                  {course.courseCode}
                 </span>
                 <span>{course.name}</span>
               </li>

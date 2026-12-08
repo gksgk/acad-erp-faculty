@@ -10,9 +10,13 @@ export default function PhotoUpload({
   const [file, setFile] = useState(initialFile);
   const [previewUrl, setPreviewUrl] = useState("");
   const [error, setError] = useState("");
+  const [failedSource, setFailedSource] = useState(null);
 
   useEffect(() => {
-    if (!file) return;
+    if (!file) {
+      setPreviewUrl("");
+      return;
+    }
 
     const url = URL.createObjectURL(file);
     setPreviewUrl(url);
@@ -31,6 +35,12 @@ export default function PhotoUpload({
       return;
     }
 
+    if (selectedFile.size === 0) {
+      setError("The selected file is empty.");
+      event.target.value = "";
+      return;
+    }
+
     if (selectedFile.size > 2 * 1024 * 1024) {
       setError("The photograph must be 2 MB or smaller.");
       event.target.value = "";
@@ -38,6 +48,7 @@ export default function PhotoUpload({
     }
 
     setError("");
+    setFailedSource(null);
     setFile(selectedFile);
     onPhotoChange(selectedFile);
   }
@@ -47,11 +58,12 @@ export default function PhotoUpload({
 
   return (
     <div className="photo-section">
-      {photoSource ? (
+      {photoSource && failedSource !== photoSource ? (
         <img
           className="photo-preview"
           src={photoSource}
           alt={`${firstName} ${lastName}`}
+          onError={() => setFailedSource(photoSource)}
         />
       ) : (
         <span className="photo-placeholder" aria-hidden="true">
